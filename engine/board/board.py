@@ -21,7 +21,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .. import platforms
-from ..text.fit import unit_words
+from ..text.fit import count_hashtags, count_mentions, unit_words
 
 CREAM = "#F7F1E5"
 NAVY = "#1E2A44"
@@ -789,8 +789,8 @@ def build_copy_card(platform: str, info: dict, ctx: Ctx) -> str:
         pct = min(100.0, 100.0 * total / limit)
         meter = f'<div class="meter{" over" if over else ""}"><i style="width:{pct:.1f}%"></i></div>'
     joined = "\n\n".join(parts)
-    tags = len(re.findall(r"(?<!\w)#\w+", joined))
-    mentions = len(re.findall(r"(?<!\w)@\w+", joined))
+    tags = count_hashtags(joined)
+    mentions = count_mentions(joined)
     tag_line = (f'{tags} hashtag{"" if tags == 1 else "s"} · '
                 f'{mentions} mention{"" if mentions == 1 else "s"}')
     fold_note = ""

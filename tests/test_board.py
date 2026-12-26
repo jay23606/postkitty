@@ -470,3 +470,28 @@ def test_safe_area_bands_come_from_the_platform_data(tmp_path):
     html = Path(write_board(job_dir, manifest)["board"]).read_text(encoding="utf-8")
     ids = {target.id for target in covered}
     assert html.count("data-toggle-safe-area>") == sum(target["id"] in ids for target in manifest["targets"]) > 0
+
+
+def _copy_card_tag_line(tmp_path: Path, text: str) -> str:
+    from postkitty.engine.board.board import Ctx, build_copy_card
+
+    ctx = Ctx(tmp_path, {}, False, {})
+    card = build_copy_card("x", {"parts": [text], "counts": [len(text)], "limit": 280, "unit": "chars"}, ctx)
+    return card.split('class="tags">', 1)[1].split("</p>", 1)[0]
+
+
+def test_copy_card_does_not_count_a_url_fragment_as_a_hashtag(tmp_path):
+    assert _copy_card_tag_line(tmp_path, "See https://example.com/#section").startswith("0 hashtags")
+
+
+def test_copy_card_counts_a_plain_mention(tmp_path):
+    assert _copy_card_tag_line(tmp_path, "Thanks @friend").startswith("0 hashtags · 1 mention")
+
+
+def test_copy_card_counts_match_the_engine(tmp_path):
+    from postkitty.engine.text.fit import count_hashtags, count_mentions
+
+    text = "Tags #news and https://example.com/#section with @friend"
+    line = _copy_card_tag_line(tmp_path, text)
+    assert f"{count_hashtags(text)} hashtag" in line
+    assert f"{count_mentions(text)} mention" in line
